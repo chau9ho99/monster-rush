@@ -5,8 +5,6 @@ const density = Math.min(2,window.devicePixelRatio || 1);
 canvas.width = Math.round(width*density);
 canvas.height = Math.round(height*density);
 ctx.scale(canvas.width/width,canvas.height/height);
-const street = new Image();
-street.src = 'assets/anime-alley.webp';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ui = Object.fromEntries(['menu','heading','result','start','skill','wave','timer','score','life','health','boss','bossHealth','controls','stick','aimPad','activeFace','heroName','hudBar','combo','pause','pausePanel','resume'].map(id => [id, document.getElementById(id)]));
 const summonButton=document.getElementById('summon');
@@ -303,8 +301,6 @@ document.addEventListener('visibilitychange',() => {
   if (document.hidden) pauseGame(true,false);
 });
 const stagePick = document.getElementById('stagePick');
-const reactor = new Image();
-reactor.src = 'assets/anime-reactor.webp';
 const reactorActors = ['beetle','jelly','furnace','glacier'].map(name=>{
   const image = new Image();
   image.src = 'assets/'+name+'.webp';
@@ -337,16 +333,12 @@ const reactorStats = [
   {...enemyStats[1],hp:62,speed:114,hit:16,value:210},
   {...enemyStats[2],hp:1450,speed:24,size:152,hit:28,value:1800}
 ];
-const skybridge=new Image();
-skybridge.src='assets/storm-skybridge.webp';
 const stormFrame=sprites.length;
 for (const name of ['porcelain-crawler','knell-hound','hollow-warden']) {
   const monster=new Image();
   monster.src='assets/'+name+'.webp';
   sprites.push(monster);
 }
-const desertBackdrop=new Image();
-desertBackdrop.src='assets/sunken-sun-gate.webp';
 const desertFrame=sprites.length;
 for (const name of ['lapis-scarab','dune-jackal','sun-scorpion']) {
   const sprite=new Image();
@@ -364,17 +356,12 @@ const stages={
   3:{seconds:80,summons:1,stats:[reactorStats[0],reactorStats[1],{...reactorStats[2],hp:1280}],boss:'空殼喪鐘',victory:'風暴天橋突破喇！',objective:'避開雙線夾擊，穿過電網缺口，趁喪鐘核心外露反擊'},
   4:{seconds:90,summons:1,stats:desertStats,boss:'曜核蠍皇',victory:'沙漠風暴平息喇！',objective:'沙塵暴警報一響就準備迎風走位，蠍皇雙鉗落下前走入青色沙道'}
 };
-const missionArt = {
-  1: ['anime-alley.webp','5.png'],
-  2: ['anime-reactor.webp','furnace.webp'],
-  3: ['storm-skybridge.webp','hollow-warden.webp'],
-  4: ['sunken-sun-gate.webp','sun-scorpion.webp']
-};
+const missionBossArt=['5.png','furnace.webp','hollow-warden.webp','sun-scorpion.webp'];
 function refreshStageMenu() {
   const level=stages[stagePick.value];
-  const [arena,boss] = missionArt[stagePick.value];
-  ui.menu.style.setProperty('--arena', 'url("assets/'+arena+'")');
-  document.getElementById('missionBoss').src = 'assets/'+boss;
+  const index=Number(stagePick.value)-1;
+  ui.menu.style.setProperty('--arena','url("'+winterArenas[index][0].src+'")');
+  document.getElementById('missionBoss').src='assets/'+missionBossArt[index];
   document.getElementById('objective').textContent=level.objective;
   document.getElementById('stageHeader').textContent='LV'+stagePick.value+' · '+level.seconds+' 秒';
 }
@@ -1116,34 +1103,10 @@ function updateScenery(dt,dx,dy,distance) {
 }
 function road() {
   const stage=game?.running ? game.stage : Number(stagePick.value);
-  const second=stage>=2;
-  const backdrop=[street,reactor,skybridge,desertBackdrop][stage-1];
-  const camera=game?.scenery;
-  const x=camera?.x || 0,y=camera?.y || 0;
-  if (backdrop.complete && backdrop.naturalWidth) {
-    ctx.drawImage(backdrop,-12-x,-10-y,width+24,height+20);
-  } else {ctx.fillStyle='#10192a';ctx.fillRect(0,0,width,height);}
-  if (stage===4) { drawDesertWeather(game?.wind); return; }
-  if (!game || reducedMotion) return;
-  ctx.save();
-  const t=game.time;
-  for (let i=0;i<34;i++) {
-    const depth=.35+(i%5)*.16;
-    const speed=second ? -32 : 215;
-    const period=height+54;
-    const py=(((i*113+t*speed*depth)%period+period)%period)-22-y*depth*2;
-    const drift=second ? 8*Math.sin(t*1.2+i) : -t*42*depth;
-    const px=((i*79+drift)%(width+46)+width+46)%(width+46)-16-x*depth*2;
-    if (second) {
-      ctx.globalAlpha=.28+.24*Math.sin(i+t*2);
-      ctx.fillStyle=i%3===0 ? '#ffb249' : '#9cfff4';
-      ctx.fillRect(px,py,2*depth,5*depth);
-    } else {
-      ctx.globalAlpha=.08+.16*depth;
-      line(px,py,px-2.7*depth,py+14*depth,'#c3e5ff',1.3*depth);
-    }
-  }
-  ctx.restore();
+  const active=game?.running;
+  const camera=active && game.scenery;
+  drawWinterArena(stage,active ? game.wave : 1,active ? game.time : 0,camera?.x || 0,camera?.y || 0);
+  if (stage===4 && active) drawDesertWeather(game.wind);
 }
 function drawTracks() {
   const color=stats[game.hero.actor].color;
@@ -1624,7 +1587,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-Promise.all([street,reactor,skybridge,desertBackdrop,sandFogTexture,chargeFx,cutins,signatureSheet,...bossFx,...fallSprites.flat(),...sprites,...pickupTypes.map(item=>item.sprite)].map(sprite=>sprite.decode())).then(()=>{
+Promise.all([...winterArenas.flat(),sandFogTexture,chargeFx,cutins,signatureSheet,...bossFx,...fallSprites.flat(),...sprites,...pickupTypes.map(item=>item.sprite)].map(sprite=>sprite.decode())).then(()=>{
   ui.start.disabled = false;
   ui.start.textContent = '開始打怪';
 }).catch(()=>{ui.start.textContent = '素材載入失敗，請重新整理';});

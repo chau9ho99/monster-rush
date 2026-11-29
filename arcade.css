@@ -16,7 +16,7 @@ header #stageHeader { letter-spacing: .04em; }
 .frame { container-type: inline-size; border-radius: 7px; border-color: #556578; }
 #menu {
   --accent: var(--gold);
-  --arena: url("assets/anime-alley.webp");
+  --arena: url("assets/yule-watchtree.webp");
   display: flex; align-items: stretch; justify-content: start;
   gap: 1.8cqw; padding: 3cqw;
   background: linear-gradient(145deg, #1b2434, #0c121d 68%);
